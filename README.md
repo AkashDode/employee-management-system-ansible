@@ -1,4 +1,27 @@
-# Employee Management System
-Spring Boot + Jenkins + SonarQube + S3 + MySQL RDS
+# Employee Management System - DEV
 
-Set `EMS_ADMIN_INITIAL_PASSWORD` in the application environment before first startup to create the initial admin account. Store it as a deployment secret; never commit its value. This only seeds a missing admin account and does not change an existing account's password.
+Region: us-east-1
+
+Resources:
+
+- VPC
+- Public Subnet
+- Internet Gateway
+- Route Table
+- Security Group
+- EC2
+
+EC2:
+
+Public IP:
+3.219.34.105
+
+Purpose:
+
+DEV environment for:
+- Terraform
+- Ansible
+- Docker
+- Tomcat
+- Jenkins
+- SonarQube

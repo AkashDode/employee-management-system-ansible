@@ -1,0 +1,19 @@
+---
+
+- name: Update package cache
+  dnf:
+    update_cache: yes
+
+- name: Install common packages
+  dnf:
+    name: "{{ common_packages }}"
+    state: present
+
+- name: Verify Git installation
+  command: git --version
+  register: git_version
+  changed_when: false
+
+- name: Display Git version
+  debug:
+    var: git_version.stdout

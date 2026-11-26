@@ -1,11 +1,18 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+
+# AWS Keys
+*.pem
+
+# Java
 target/
-.idea/
+
+# IDE
 .vscode/
-.settings/
+.idea/
 
+# Logs
 *.log
-
-.DS_Store
-
-classpath
-project

@@ -1,0 +1,7 @@
+---
+- name: Configure DEV Server
+  hosts: dev
+  become: yes
+
+  roles:
+    - role: ../roles/common

@@ -1,0 +1,21 @@
+---
+
+common_packages:
+
+  - git
+
+  - curl
+
+  - wget
+
+  - unzip
+
+  - vim
+
+  - tar
+
+  - jq
+
+  - tree
+
+  - net-tools

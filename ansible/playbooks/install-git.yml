@@ -1,0 +1,11 @@
+---
+- name: Install Git on DEV
+  hosts: dev
+  become: yes
+
+  tasks:
+
+    - name: Install Git
+      dnf:
+        name: git
+        state: present
