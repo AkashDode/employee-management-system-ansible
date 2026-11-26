@@ -1,7 +1,8 @@
 ---
 - name: Configure DEV Server
   hosts: dev
-  become: yes
+  become: true
 
   roles:
-    - role: ../roles/common
+    - common
+    - docker
