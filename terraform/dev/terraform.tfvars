@@ -5,3 +5,5 @@ availability_zone = "us-east-1a"
 instance_type = "t3.micro"
 
 key_name = "employee-management-system-key"
+
+mysql_engine_version = "8.4.11"
