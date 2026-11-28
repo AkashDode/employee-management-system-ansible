@@ -7,3 +7,5 @@ instance_type = "t3.micro"
 key_name = "employee-management-system-key"
 
 mysql_engine_version = "8.4.11"
+
+db_password = "akash2018"
