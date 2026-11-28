@@ -1,0 +1,89 @@
+---
+# Install Java 21
+
+- name: Install Java 21 Amazon Corretto
+  dnf:
+    name: java-21-amazon-corretto
+    state: present
+
+# Install required utilities
+
+- name: Install required packages
+  dnf:
+    name:
+      - git
+      - wget
+      - curl
+      - unzip
+    state: present
+
+# Add Jenkins repository
+
+- name: Download Jenkins repo
+  get_url:
+    url: https://pkg.jenkins.io/redhat-stable/jenkins.repo
+    dest: /etc/yum.repos.d/jenkins.repo
+    mode: '0644'
+
+# Import Jenkins GPG key
+
+- name: Import Jenkins GPG key
+  rpm_key:
+    state: present
+    key: https://pkg.jenkins.io/redhat-stable/jenkins.io-2023.key
+
+# Install Jenkins
+
+- name: Install Jenkins
+  dnf:
+    name: jenkins
+    state: present
+
+# Change Jenkins port to 8081
+
+- name: Configure Jenkins port
+  replace:
+    path: /usr/lib/systemd/system/jenkins.service
+    regexp: '--httpPort=8080'
+    replace: '--httpPort=8081'
+
+# Reload systemd
+
+- name: Reload systemd
+  systemd:
+    daemon_reload: true
+
+# Enable Jenkins
+
+- name: Enable Jenkins
+  systemd:
+    name: jenkins
+    enabled: true
+
+# Start Jenkins
+
+- name: Start Jenkins
+  systemd:
+    name: jenkins
+    state: started
+
+# Wait for Jenkins
+
+- name: Wait for Jenkins startup
+  wait_for:
+    port: 8081
+    delay: 15
+    timeout: 300
+
+# Read initial admin password
+
+- name: Get Jenkins initial password
+  slurp:
+    src: /var/lib/jenkins/secrets/initialAdminPassword
+  register: jenkins_password
+
+# Display password
+
+- name: Display Jenkins password
+  debug:
+    msg: "{{ jenkins_password.content | b64decode }}"

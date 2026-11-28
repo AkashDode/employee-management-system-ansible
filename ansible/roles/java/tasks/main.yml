@@ -1,0 +1,14 @@
+---
+- name: Install Java 21 Amazon Corretto
+  dnf:
+    name: java-21-amazon-corretto
+    state: present
+
+- name: Verify Java Installation
+  command: java -version
+  register: java_version
+  changed_when: false
+
+- name: Display Java Version
+  debug:
+    var: java_version.stderr_lines

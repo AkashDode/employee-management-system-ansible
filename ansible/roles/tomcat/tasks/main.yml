@@ -1,0 +1,71 @@
+---
+- name: Create Tomcat group
+  group:
+    name: tomcat
+    state: present
+
+- name: Create Tomcat user
+  user:
+    name: tomcat
+    group: tomcat
+    shell: /sbin/nologin
+    create_home: no
+    state: present
+
+- name: Create Tomcat installation directory
+  file:
+    path: /opt/tomcat
+    state: directory
+    owner: tomcat
+    group: tomcat
+    mode: '0755'
+
+- name: Download Tomcat 10
+  get_url:
+    url: https://downloads.apache.org/tomcat/tomcat-10/v10.1.39/bin/apache-tomcat-10.1.39.tar.gz
+    dest: /tmp/apache-tomcat.tar.gz
+    mode: '0644'
+
+- name: Extract Tomcat
+  unarchive:
+    src: /tmp/apache-tomcat.tar.gz
+    dest: /opt/tomcat
+    remote_src: yes
+    extra_opts:
+      - --strip-components=1
+
+- name: Set Tomcat ownership
+  file:
+    path: /opt/tomcat
+    state: directory
+    recurse: yes
+    owner: tomcat
+    group: tomcat
+
+- name: Set execute permission on scripts
+  file:
+    path: "{{ item }}"
+    mode: '0755'
+  loop:
+    - /opt/tomcat/bin/startup.sh
+    - /opt/tomcat/bin/shutdown.sh
+    - /opt/tomcat/bin/catalina.sh
+
+- name: Create Tomcat systemd service
+  template:
+    src: tomcat.service.j2
+    dest: /etc/systemd/system/tomcat.service
+
+- name: Reload systemd
+  systemd:
+    daemon_reload: true
+
+- name: Enable Tomcat
+  systemd:
+    name: tomcat
+    enabled: true
+
+- name: Start Tomcat
+  systemd:
+    name: tomcat
+    state: started
