@@ -22,7 +22,7 @@
 
 - name: Download Tomcat 10
   get_url:
-    url: https://downloads.apache.org/tomcat/tomcat-10/v10.1.39/bin/apache-tomcat-10.1.39.tar.gz
+    url: https://archive.apache.org/dist/tomcat/tomcat-10/v10.1.39/bin/apache-tomcat-10.1.39.tar.gz
     dest: /tmp/apache-tomcat.tar.gz
     mode: '0644'
 
@@ -55,17 +55,24 @@
   template:
     src: tomcat.service.j2
     dest: /etc/systemd/system/tomcat.service
+    mode: '0644'
 
 - name: Reload systemd
   systemd:
     daemon_reload: true
 
-- name: Enable Tomcat
+- name: Enable Tomcat Service
   systemd:
     name: tomcat
     enabled: true
 
-- name: Start Tomcat
+- name: Start Tomcat Service
   systemd:
     name: tomcat
     state: started
+
+- name: Verify Tomcat Port
+  wait_for:
+    port: 8080
+    delay: 10
+    timeout: 60

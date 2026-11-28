@@ -13,7 +13,6 @@
     name:
       - git
       - wget
-      - curl
       - unzip
     state: present
 

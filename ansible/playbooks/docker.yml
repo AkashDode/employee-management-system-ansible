@@ -1,0 +1,7 @@
+---
+- name: Configure Docker on All Servers
+  hosts: all
+  become: true
+
+  roles:
+    - docker
