@@ -1,3 +1,4 @@
+
 package com.company.ems.config;
 
 import com.company.ems.entity.User;
@@ -11,8 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 @Component
-public class DataInitializer
-        implements CommandLineRunner {
+public class DataInitializer implements CommandLineRunner {
 
     private static final Logger LOGGER =
             LoggerFactory.getLogger(DataInitializer.class);
@@ -34,30 +34,38 @@ public class DataInitializer
 
     @Override
     public void run(String... args) {
-        if (repository.findByUsername("admin")
-                .isEmpty()) {
-            if (initialAdminPassword.isBlank()) {
-                throw new IllegalStateException(
-                        "Set EMS_ADMIN_INITIAL_PASSWORD before starting the application to create the initial admin account.");
-            }
 
-            User admin =
-                    new User();
-
-            admin.setUsername("admin");
-
-            admin.setEmail(
-                    "admin@ems.com");
-
-            admin.setPassword(
-                    encoder.encode(
-                            initialAdminPassword));
-
-            admin.setRole("ADMIN");
-
-            repository.save(admin);
-
-            LOGGER.info("Initial admin account created.");
+        // Check whether admin account already exists
+        if (repository.findByUsername("admin").isPresent()) {
+            LOGGER.info("Admin account already exists. Skipping initialization.");
+            return;
         }
+
+        // Skip admin creation if password is not configured
+        if (initialAdminPassword == null ||
+                initialAdminPassword.isBlank()) {
+
+            LOGGER.warn(
+                    "Initial admin password is not configured. " +
+                    "Skipping admin account creation. Application will continue."
+            );
+            return;
+        }
+
+        // Create initial admin account
+        User admin = new User();
+
+        admin.setUsername("admin");
+        admin.setEmail("admin@ems.com");
+
+        admin.setPassword(
+                encoder.encode(initialAdminPassword)
+        );
+
+        admin.setRole("ADMIN");
+
+        repository.save(admin);
+
+        LOGGER.info("Initial admin account created successfully.");
     }
 }
