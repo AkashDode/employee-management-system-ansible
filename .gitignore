@@ -1,9 +1,9 @@
 # Terraform
-.terraform/
+*.tfplan
 *.tfstate
 *.tfstate.*
+.terraform/
 .terraform.lock.hcl
-
 # AWS Keys
 *.pem
 
