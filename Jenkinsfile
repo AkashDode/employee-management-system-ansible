@@ -7,11 +7,11 @@ pipeline {
     }
 
     environment {
-        APP_SERVER_IP = '10.0.1.15'
+        APP_SERVER_IP   = '10.0.1.15'
         APP_SERVER_USER = 'ec2-user'
-        TOMCAT_HOME = '/opt/tomcat'
-        TOMCAT_SERVICE = 'tomcat'
-        APP_NAME = 'employee-management-system'
+        TOMCAT_HOME     = '/opt/tomcat'
+        TOMCAT_SERVICE  = 'tomcat'
+        APP_NAME        = 'employee-management-system'
     }
 
     options {
@@ -23,36 +23,57 @@ pipeline {
 
         stage('Verify Java') {
             steps {
-                sh 'java -version'
+                sh '''
+                    echo "Checking Java version..."
+                    java -version
+                    echo "Checking Maven version..."
+                    mvn -version
+                '''
             }
         }
 
         stage('Checkout') {
             steps {
+                echo 'Checking out source code from GitHub...'
                 checkout scm
             }
         }
 
         stage('Build') {
             steps {
+                echo 'Compiling application...'
                 sh 'mvn -B clean compile'
             }
         }
 
         stage('Test') {
             steps {
+                echo 'Running unit tests...'
                 sh 'mvn -B test'
             }
         }
 
         stage('Package') {
             steps {
+                echo 'Packaging Spring Boot WAR...'
                 sh 'mvn -B package -DskipTests'
+
+                sh '''
+                    if [ ! -f target/${APP_NAME}.war ]; then
+                        echo "ERROR: WAR file not found!"
+                        exit 1
+                    fi
+
+                    echo "WAR file created successfully:"
+                    ls -lh target/${APP_NAME}.war
+                '''
             }
         }
 
         stage('SonarQube Analysis') {
             steps {
+                echo 'Running SonarQube analysis...'
+
                 withSonarQubeEnv('Sonarqube') {
                     sh 'mvn -B sonar:sonar'
                 }
@@ -61,6 +82,8 @@ pipeline {
 
         stage('Archive WAR') {
             steps {
+                echo 'Archiving WAR artifact...'
+
                 archiveArtifacts(
                     artifacts: 'target/*.war',
                     fingerprint: true
@@ -68,14 +91,13 @@ pipeline {
             }
         }
 
-        // NEW STAGE: Test Jenkins to Application EC2 SSH
         stage('Test Application Server SSH') {
             steps {
+                echo 'Testing SSH connection to Application EC2...'
+
                 sshagent(credentials: ['app-server-ssh']) {
                     sh '''
                         set -e
-
-                        echo "Testing SSH connection to Application EC2..."
 
                         ssh -o StrictHostKeyChecking=accept-new \
                             -o ConnectTimeout=15 \
@@ -90,14 +112,15 @@ pipeline {
 
         stage('Deploy to Tomcat 10') {
             steps {
+                echo 'Deploying Employee Management System...'
+
                 sshagent(credentials: ['app-server-ssh']) {
                     sh '''
                         set -e
 
-                        WAR_FILE=$(find target -maxdepth 1 \
-                            -type f -name "*.war" -print -quit)
+                        WAR_FILE="target/${APP_NAME}.war"
 
-                        if [ -z "$WAR_FILE" ]; then
+                        if [ ! -f "$WAR_FILE" ]; then
                             echo "ERROR: WAR file not found!"
                             exit 1
                         fi
@@ -114,46 +137,16 @@ pipeline {
 
                         ssh -o StrictHostKeyChecking=accept-new \
                             ${APP_SERVER_USER}@${APP_SERVER_IP} \
-                            'sudo bash -s' <<'REMOTE'
-
-                        set -e
-
-                        TOMCAT_HOME="/opt/tomcat"
-                        TOMCAT_SERVICE="tomcat"
-                        APP_NAME="employee-management-system"
-
-                        echo "Stopping Tomcat..."
-
-                        systemctl stop "$TOMCAT_SERVICE"
-
-                        echo "Removing previous application..."
-
-                        rm -rf "$TOMCAT_HOME/webapps/$APP_NAME"
-                        rm -f "$TOMCAT_HOME/webapps/$APP_NAME.war"
-
-                        echo "Copying new WAR file..."
-
-                        cp "/tmp/$APP_NAME.war" \
-                           "$TOMCAT_HOME/webapps/$APP_NAME.war"
-
-                        chown tomcat:tomcat \
-                           "$TOMCAT_HOME/webapps/$APP_NAME.war"
-
-                        echo "Starting Tomcat..."
-
-                        systemctl start "$TOMCAT_SERVICE"
-
-                        sleep 10
-
-                        if ! systemctl is-active --quiet "$TOMCAT_SERVICE"; then
-                            echo "ERROR: Tomcat failed to start!"
-                            systemctl status "$TOMCAT_SERVICE" --no-pager
-                            exit 1
-                        fi
-
-                        echo "Tomcat started successfully!"
-
-                        REMOTE
+                            "sudo bash -c 'set -e;
+                            systemctl stop ${TOMCAT_SERVICE};
+                            rm -rf ${TOMCAT_HOME}/webapps/${APP_NAME};
+                            rm -f ${TOMCAT_HOME}/webapps/${APP_NAME}.war;
+                            cp /tmp/${APP_NAME}.war ${TOMCAT_HOME}/webapps/${APP_NAME}.war;
+                            chown tomcat:tomcat ${TOMCAT_HOME}/webapps/${APP_NAME}.war;
+                            systemctl start ${TOMCAT_SERVICE};
+                            sleep 10;
+                            systemctl is-active --quiet ${TOMCAT_SERVICE};
+                            echo Tomcat started successfully!'"
 
                         echo "Deployment completed successfully!"
                     '''
@@ -164,11 +157,17 @@ pipeline {
 
     post {
         success {
-            echo 'SUCCESS: Jenkins CI/CD pipeline completed!'
+            echo '''
+                SUCCESS: Jenkins pipeline completed successfully!
+                Employee Management System WAR deployed to Tomcat.
+            '''
         }
 
         failure {
-            echo 'FAILURE: Jenkins pipeline execution failed!'
+            echo '''
+                FAILURE: Jenkins pipeline execution failed.
+                Please check the failed stage console output.
+            '''
         }
 
         always {
