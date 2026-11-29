@@ -36,11 +36,6 @@ pipeline {
                 sh 'mvn clean package'
             }
         }
-       stage('Archive WAR') {
-            steps {
-                archiveArtifacts artifacts: 'target/*.war', fingerprint: true
-            }
-        }
 
         stage('SonarQube Analysis') {
             steps {
@@ -48,6 +43,49 @@ pipeline {
                     sh 'mvn sonar:sonar'
                 }
             }
+        }
+
+        stage('Archive WAR') {
+            steps {
+                archiveArtifacts artifacts: 'target/*.war', fingerprint: true
+            }
+        }
+
+        stage('Deploy to Tomcat') {
+            steps {
+                sshagent(credentials: ['app-server-ssh']) {
+                    sh '''
+                    scp -o StrictHostKeyChecking=no \
+                    target/*.war \
+                    ec2-user@3.238.158.31:/tmp/employee-management-system.war
+
+                    ssh -o StrictHostKeyChecking=no \
+                    ec2-user@3.238.158.31 << 'EOF'
+
+                    sudo systemctl stop tomcat
+
+                    sudo rm -f /opt/tomcat/webapps/*.war
+                    sudo rm -rf /opt/tomcat/webapps/employee-management-system*
+
+                    sudo cp /tmp/employee-management-system.war \
+                    /opt/tomcat/webapps/
+
+                    sudo systemctl start tomcat
+
+                    EOF
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Pipeline execution completed successfully.'
+        }
+
+        failure {
+            echo 'Pipeline execution failed!'
         }
     }
 }
