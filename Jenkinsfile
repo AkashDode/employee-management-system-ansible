@@ -36,6 +36,11 @@ pipeline {
                 sh 'mvn clean package'
             }
         }
+       stage('Archive WAR') {
+            steps {
+                archiveArtifacts artifacts: 'target/*.war', fingerprint: true
+            }
+        }
 
         stage('SonarQube Analysis') {
             steps {
