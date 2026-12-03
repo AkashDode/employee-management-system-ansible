@@ -2,6 +2,10 @@
 pipeline {
     agent any
 
+    environment {
+        ADMIN_RESET_PASSWORD = credentials('ADMIN_RESET_PASSWORD')
+    }
+
     tools {
         maven 'MAVEN'
     }
