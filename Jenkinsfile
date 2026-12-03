@@ -74,7 +74,7 @@ pipeline {
             steps {
                 echo 'Running SonarQube analysis...'
 
-                withSonarQubeEnv('Sonarqube') {
+                withSonarQubeEnv('SonarQube') {
                     sh 'mvn -B sonar:sonar'
                 }
             }
