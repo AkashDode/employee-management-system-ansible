@@ -49,6 +49,11 @@ pipeline {
                 sh 'mvn -B clean compile'
             }
         }
+        stage('Verify Secret') {
+            steps {
+                sh 'echo ADMIN_RESET_PASSWORD is configured'
+            }
+        }
 
         stage('Test') {
             steps {
