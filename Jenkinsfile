@@ -2,20 +2,19 @@
 pipeline {
     agent any
 
-    environment {
-        ADMIN_RESET_PASSWORD = credentials('ADMIN_RESET_PASSWORD')
-    }
-
     tools {
         maven 'MAVEN'
     }
 
     environment {
+        ADMIN_RESET_PASSWORD = credentials('ADMIN_RESET_PASSWORD')
+
         APP_SERVER_IP   = '10.0.1.15'
         APP_SERVER_USER = 'ec2-user'
         TOMCAT_HOME     = '/opt/tomcat'
         TOMCAT_SERVICE  = 'tomcat'
         APP_NAME        = 'employee-management-system'
+        
     }
 
     options {
